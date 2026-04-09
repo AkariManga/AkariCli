@@ -102,14 +102,7 @@ pub async fn fetch_api(endpoint: &str, params: &[(String, String)]) -> Result<Va
     let query_string: String = params
         .iter()
         .enumerate()
-        .map(|(i, (k, v))| {
-            format!(
-                "{}{}={}",
-                if i == 0 { "?" } else { "&" },
-                k,
-                v
-            )
-        })
+        .map(|(i, (k, v))| format!("{}{}={}", if i == 0 { "?" } else { "&" }, k, v))
         .collect();
 
     loop {
