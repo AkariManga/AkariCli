@@ -84,7 +84,6 @@ pub fn format_chapter_number(n: f64) -> String {
     }
 }
 
-
 /// Fetch an API endpoint and pretty-print the JSON response to stdout.
 ///
 /// `params` is a list of query parameter key-value pairs appended to the
@@ -115,12 +114,18 @@ pub async fn fetch_and_print(
 ///
 /// assert_eq!(format_date("2024-01-01T12:34:56.789Z"), "2024-01-01 12:34:56");
 /// assert_eq!(format_date("2024-01-01T12:34:56Z"), "2024-01-01 12:34:56");
-/// !assert_eq!(format_date("2024-01-01"), "2024-01-01");
+/// assert_eq!(format_date("2024-01-01"), "2024-01-01");
 /// ```
 pub fn format_date(date_str: &str) -> String {
     let mut parts = date_str.split('T');
     let date_part = parts.next().unwrap_or("");
-    let time_part = parts.next().unwrap_or("").split('.').next().unwrap_or("");
+    let time_part = parts
+        .next()
+        .unwrap_or("")
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches("Z");
 
     if !date_part.is_empty() && !time_part.is_empty() {
         format!("{} {}", date_part, time_part)
