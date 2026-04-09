@@ -35,6 +35,14 @@ The `list`, `search`, and `chapters` commands accept optional pagination flags:
 | `-p, --page <N>`      | Page number (1-based)    |
 | `-s, --page-size <N>` | Number of items per page |
 
+### Output format
+
+By default, fetched data is shown as a compact table. Use `--output-format json` when you want the raw JSON response instead:
+
+```bash
+akari --output-format json manga list
+```
+
 ### Downloading chapters
 
 The `download` command accepts a single chapter number or a range:

@@ -1,6 +1,13 @@
 pub mod chapters;
 
-use clap::Args;
+use clap::{Args, ValueEnum};
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, ValueEnum)]
+pub enum OutputFormat {
+    #[default]
+    Table,
+    Json,
+}
 
 /// Pagination arguments shared across all paginated API commands.
 #[derive(Args, Default)]

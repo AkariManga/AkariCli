@@ -1,6 +1,4 @@
-use serde_json;
-
-use crate::api;
+use crate::{api, cli::OutputFormat, print};
 
 /// Replace characters that are invalid in file/directory names on Windows or
 /// Unix.  The input is trimmed of whitespace at both ends and any trailing
@@ -47,6 +45,17 @@ pub fn sanitize_name(name: &str) -> String {
 /// The returned values are `f64` so that chapters like `5.1` or `25.5` are
 /// preserved. An error is returned if parsing fails or the end is less than
 /// the start.
+///
+/// ```
+/// use akari_cli::util::parse_chapter_range;
+///
+/// assert_eq!(parse_chapter_range("5").unwrap(), (5.0, 5.0));
+/// assert_eq!(parse_chapter_range("1-10").unwrap(), (1.0, 10.0));
+/// assert_eq!(parse_chapter_range("5.5").unwrap(), (5.5, 5.5));
+/// assert_eq!(parse_chapter_range("2.1-2.3").unwrap(), (2.1, 2.3));
+/// assert!(parse_chapter_range("10-1").is_err());
+/// assert!(parse_chapter_range("abc").is_err());
+/// ```
 pub fn parse_chapter_range(
     s: &str,
 ) -> Result<(f64, f64), Box<dyn std::error::Error + Send + Sync>> {
@@ -83,17 +92,39 @@ pub fn format_chapter_number(n: f64) -> String {
 pub async fn fetch_and_print(
     endpoint: &str,
     params: &[(String, String)],
+    output_format: OutputFormat,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     match api::fetch_api(endpoint, params).await {
         Ok(json) => {
-            let text = serde_json::to_string_pretty(&json)?;
+            let text = print::render_response(&json, output_format);
             println!("{}", text);
             Ok(())
         }
         Err(err_json) => {
-            let text = serde_json::to_string_pretty(&err_json)?;
+            let text = print::render_response(&err_json, output_format);
             eprintln!("API error:\n{}", text);
             Err(text.into())
         }
+    }
+}
+
+/// Format a date string from the API into a more human-readable form.
+///
+/// ```
+/// use akari_cli::util::format_date;
+///
+/// assert_eq!(format_date("2024-01-01T12:34:56.789Z"), "2024-01-01 12:34:56");
+/// assert_eq!(format_date("2024-01-01T12:34:56Z"), "2024-01-01 12:34:56");
+/// !assert_eq!(format_date("2024-01-01"), "2024-01-01");
+/// ```
+pub fn format_date(date_str: &str) -> String {
+    let mut parts = date_str.split('T');
+    let date_part = parts.next().unwrap_or("");
+    let time_part = parts.next().unwrap_or("").split('.').next().unwrap_or("");
+
+    if !date_part.is_empty() && !time_part.is_empty() {
+        format!("{} {}", date_part, time_part)
+    } else {
+        date_str.to_string()
     }
 }

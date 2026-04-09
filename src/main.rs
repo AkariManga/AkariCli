@@ -3,6 +3,7 @@ use clap::{Parser, Subcommand};
 
 mod api;
 mod cli;
+mod print;
 mod util;
 
 fn get_styles() -> clap::builder::Styles {
@@ -37,6 +38,10 @@ fn get_styles() -> clap::builder::Styles {
 #[derive(Parser)]
 #[command(name = "akari", about = "Communicate with Akari API", styles = get_styles())]
 struct Cli {
+    /// Output format for fetched data.
+    #[arg(short = 'o', long = "output-format", value_enum, default_value_t = cli::OutputFormat::Table)]
+    output_format: cli::OutputFormat,
+
     #[command(subcommand)]
     command: Commands,
 }
@@ -93,13 +98,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         Commands::Manga(args) => match (&args.action, args.id.as_deref()) {
             (Some(MangaAction::List(list_args)), _) => {
                 let params = list_args.pagination.to_query_params();
-                util::fetch_and_print("/manga/list", &params).await?;
+                util::fetch_and_print("/manga/list", &params, cli.output_format).await?;
             }
             (Some(MangaAction::Search(search_args)), _) => {
                 let mut params = search_args.pagination.to_query_params();
                 params.push(("query".to_string(), search_args.query.clone()));
                 params.push(("sortBy".to_string(), "search".to_string()));
-                util::fetch_and_print("/manga/list", &params).await?;
+                util::fetch_and_print("/manga/list", &params, cli.output_format).await?;
             }
             (Some(MangaAction::Chapters(ch_args)), Some(id)) => match &ch_args.action {
                 Some(cli::chapters::ChaptersAction::Download(dl_args)) => {
@@ -107,7 +112,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 }
                 None => {
                     let endpoint = format!("/manga/{}/chapters", id);
-                    util::fetch_and_print(&endpoint, &[]).await?;
+                    util::fetch_and_print(&endpoint, &[], cli.output_format).await?;
                 }
             },
             (Some(MangaAction::Chapters(_)), None) => {
@@ -116,7 +121,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             }
             (None, Some(id)) => {
                 let endpoint = format!("/manga/{}", id);
-                util::fetch_and_print(&endpoint, &[]).await?;
+                util::fetch_and_print(&endpoint, &[], cli.output_format).await?;
             }
             (None, None) => {
                 eprintln!("Error: either an ID or the 'list' subcommand must be provided");
