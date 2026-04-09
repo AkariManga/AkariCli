@@ -7,6 +7,15 @@ use crate::{api, cli::OutputFormat, print};
 /// `Foo_` when the actual title was `Foo?`.
 ///
 /// This preserves real underscores the user intentionally included.
+///
+/// ```
+/// use akari_cli::util::sanitize_name;
+/// assert_eq!(sanitize_name("  Foo/Bar?  "), "Foo_Bar");
+/// assert_eq!(sanitize_name("Chapter: 1"), "Chapter_ 1");
+/// assert_eq!(sanitize_name("Volume*2"), "Volume_2");
+/// assert_eq!(sanitize_name("Valid_Name"), "Valid_Name");
+/// assert_eq!(sanitize_name("Trailing?"), "Trailing");
+/// ```
 pub fn sanitize_name(name: &str) -> String {
     // trim whitespace first so we don't end up with leading/trailing spaces or
     // underscores derived from them.
