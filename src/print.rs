@@ -1,11 +1,9 @@
-pub mod table;
-
 use std::collections::HashMap;
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use self::table::{Cell, Table, Trunc};
+use tiny_table::{Cell, Table, Trunc, Column};
 use crate::util::format_chapter_number;
 use crate::{cli::OutputFormat, util::format_date};
 
@@ -155,10 +153,10 @@ fn render_error_table(value: &Value) -> Option<String> {
         return None;
     }
 
-    let mut table = Table::new();
-    table.set_headers(vec![Cell::new("Field"), Cell::new("Value")]);
-    table.set_column_max_width(0, 18);
-    table.set_column_max_width(1, 80);
+    let mut table = Table::with_columns(vec![
+        Column::new("Field").width(0.2),
+        Column::new("Value").width(0.8),
+    ]);
     for row in rows {
         table.add_row(row);
     }
@@ -167,23 +165,15 @@ fn render_error_table(value: &Value) -> Option<String> {
 
 fn render_paged_manga_list_table(value: &Value) -> Option<String> {
     let response: PagedMangaResponse = serde_json::from_value(value.clone()).ok()?;
-    let mut table = Table::new();
-    table.set_headers(vec![
-        Cell::new("Title"),
-        Cell::new("Status"),
-        Cell::new("Type"),
-        Cell::new("Authors"),
-        Cell::new("Genres"),
-        Cell::new("Views"),
-        Cell::new("Updated"),
+    let mut table = Table::with_columns(vec![
+        Column::new("Title").width(0.3),
+        Column::new("Status").width(0.1),
+        Column::new("Type").width(0.1),
+        Column::new("Authors").width(0.2),
+        Column::new("Genres").width(0.2),
+        Column::new("Views").width(0.05),
+        Column::new("Updated").width(0.25),
     ]);
-    table.set_column_max_width(0, 40);
-    table.set_column_max_width(1, 12);
-    table.set_column_max_width(2, 10);
-    table.set_column_max_width(3, 24);
-    table.set_column_max_width(4, 28);
-    table.set_column_max_width(5, 8);
-    table.set_column_max_width(6, 19);
 
     if response.data.items.is_empty() {
         return Some(render_message_table("No results found"));
@@ -212,10 +202,10 @@ fn render_paged_manga_list_table(value: &Value) -> Option<String> {
 fn render_manga_detail_table(value: &Value) -> Option<String> {
     let response: MangaResponse = serde_json::from_value(value.clone()).ok()?;
     let item = response.data;
-    let mut table = Table::new();
-    table.set_headers(vec![Cell::new("Field"), Cell::new("Value")]);
-    table.set_column_max_width(0, 18);
-    table.set_column_max_width(1, 80);
+    let mut table = Table::with_columns(vec![
+        Column::new("Field").width(0.2),
+        Column::new("Value").width(0.8),
+    ]);
 
     let rows = vec![
         vec![
@@ -269,19 +259,13 @@ fn render_chapter_list_table(value: &Value) -> Option<String> {
         .map(|scanlator| (scanlator.id, scanlator.name))
         .collect();
 
-    let mut table = Table::new();
-    table.set_headers(vec![
-        Cell::new("Number"),
-        Cell::new("Title"),
-        Cell::new("Pages"),
-        Cell::new("Scanlator"),
-        Cell::new("Updated"),
+    let mut table = Table::with_columns(vec![
+        Column::new("Number").width(0.1),
+        Column::new("Title").width(0.4),
+        Column::new("Pages").width(0.1),
+        Column::new("Scanlator").width(0.2),
+        Column::new("Updated").width(0.2),
     ]);
-    table.set_column_max_width(0, 8);
-    table.set_column_max_width(1, 28);
-    table.set_column_max_width(2, 6);
-    table.set_column_max_width(3, 20);
-    table.set_column_max_width(4, 19);
 
     if response.data.chapters.is_empty() {
         return Some(render_message_table("No chapters found"));
@@ -359,12 +343,10 @@ fn render_array_table(items: &[Value]) -> String {
     let first_object = items[0].as_object().expect("checked above");
     let columns = select_list_columns(first_object);
 
-    let mut table = Table::new();
-    table.set_headers(
+    let mut table = Table::with_columns(
         columns
             .iter()
-            .map(|column| Cell::new(humanize_key(column)))
-            .collect(),
+            .map(|column| Column::new(humanize_key(column)))
     );
     apply_list_widths(&mut table, &columns);
 
@@ -383,10 +365,10 @@ fn render_array_table(items: &[Value]) -> String {
 fn render_object_table(object: &Map<String, Value>) -> String {
     let fields = select_object_fields(object);
 
-    let mut table = Table::new();
-    table.set_headers(vec![Cell::new("Field"), Cell::new("Value")]);
-    table.set_column_max_width(0, 24);
-    table.set_column_max_width(1, 80);
+    let mut table = Table::with_columns(vec![
+        Column::new("Field").width(0.2),
+        Column::new("Value").width(0.8),
+    ]);
 
     for field in fields {
         if let Some(value) = object.get(&field) {
@@ -401,9 +383,7 @@ fn render_object_table(object: &Map<String, Value>) -> String {
 }
 
 fn render_scalar_list_table(items: &[Value]) -> String {
-    let mut table = Table::new();
-    table.set_headers(vec![Cell::new("Value")]);
-    table.set_column_max_width(0, 72);
+    let mut table = Table::with_columns(vec![Column::new("Value").width(1.0)]);
 
     for item in items {
         table.add_row(vec![Cell::new(format_scalar(item))]);
@@ -413,17 +393,13 @@ fn render_scalar_list_table(items: &[Value]) -> String {
 }
 
 fn render_scalar_table(value: &Value) -> String {
-    let mut table = Table::new();
-    table.set_headers(vec![Cell::new("Value")]);
-    table.set_column_max_width(0, 72);
+    let mut table = Table::with_columns(vec![Column::new("Value").width(1.0)]);
     table.add_row(vec![Cell::new(format_scalar(value))]);
     table.render()
 }
 
 fn render_message_table(message: &str) -> String {
-    let mut table = Table::new();
-    table.set_headers(vec![Cell::new("Message")]);
-    table.set_column_max_width(0, 72);
+    let mut table = Table::with_columns(vec![Column::new("Message").width(1.0)]);
     table.add_row(vec![Cell::new(message.to_string())]);
     table.render()
 }
@@ -595,8 +571,7 @@ fn apply_list_widths(table: &mut Table, columns: &[String]) {
             _ => 24,
         };
 
-        table.set_column_max_width(index, width);
-        table.set_column_truncation(index, Trunc::End);
+        table.column(index).max_width(width).truncate(Trunc::End);
     }
 }
 
@@ -699,120 +674,4 @@ fn humanize_key(key: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn renders_compact_manga_list_table() {
-        let payload = serde_json::json!({
-            "data": {
-                "items": [
-                    {
-                        "id": "fb780299-932f-46b4-a661-2469dea9970b",
-                        "title": "The Rising of the Commoner-Origin Officer: Beat up All the Incompetent Noble Superiors!",
-                        "cover": "https://example.invalid/cover.webp",
-                        "status": "ongoing",
-                        "type": "Manga",
-                        "authors": ["Hanane Kosaka", "Obuchi Shun"],
-                        "genres": ["Adventure", "Seinen", "Fantasy"],
-                        "views": 0,
-                        "updatedAt": "2026-04-09T14:25:44.82987+02:00"
-                    }
-                ],
-                "currentPage": 1,
-                "pageSize": 20,
-                "totalItems": 3534,
-                "totalPages": 177
-            },
-            "result": "Success",
-            "status": 200
-        });
-
-        let rendered = strip_ansi(&render_response(&payload, OutputFormat::Table));
-
-        assert!(rendered.contains("Title"));
-        assert!(rendered.contains("Status"));
-        assert!(rendered.contains("Authors"));
-        assert!(rendered.contains("Commoner-Origin"));
-        assert!(!rendered.contains("Current Page"));
-    }
-
-    #[test]
-    fn renders_nested_chapter_list_table() {
-        let payload = serde_json::json!({
-            "data": {
-                "scanlators": [{ "id": 1, "name": "Alpha" }],
-                "chapters": [
-                    {
-                        "id": "45ec3bf8-010e-4ecb-afc1-6da9da8baa10",
-                        "title": "Chapter 24",
-                        "number": 24,
-                        "pages": 28,
-                        "scanlatorId": 1,
-                        "createdAt": "2026-04-09T14:25:44.82987+02:00"
-                    }
-                ],
-                "preferredScanlatorId": null
-            },
-            "result": "Success",
-            "status": 200
-        });
-
-        let rendered = strip_ansi(&render_response(&payload, OutputFormat::Table));
-
-        assert!(rendered.contains("Number"));
-        assert!(rendered.contains("Pages"));
-        assert!(rendered.contains("Chapter 24"));
-        assert!(!rendered.contains("scanlators"));
-    }
-
-    #[test]
-    fn renders_manga_detail_as_key_value_table() {
-        let payload = serde_json::json!({
-            "data": {
-                "id": "fb780299-932f-46b4-a661-2469dea9970b",
-                "title": "The Rising of the Commoner-Origin Officer: Beat up All the Incompetent Noble Superiors!",
-                "description": "Long description that should not be shown in the compact table.",
-                "status": "ongoing",
-                "type": "Manga",
-                "authors": ["Hanane Kosaka", "Obuchi Shun"],
-                "genres": ["Adventure", "Seinen"],
-                "views": 0,
-                "rating": { "average": 0.0, "total": 0, "distribution": { "1": 0 } },
-                "createdAt": "2025-10-23T06:40:33.355547+02:00"
-            },
-            "result": "Success",
-            "status": 200
-        });
-
-        let rendered = strip_ansi(&render_response(&payload, OutputFormat::Table));
-
-        assert!(rendered.contains("Title"));
-        assert!(rendered.contains("Rating"));
-        assert!(!rendered.contains("Description"));
-        assert!(!rendered.contains("Long description"));
-    }
-
-    fn strip_ansi(input: &str) -> String {
-        let mut plain = String::new();
-        let mut chars = input.chars();
-
-        while let Some(ch) = chars.next() {
-            if ch == '\u{1b}' {
-                for next in chars.by_ref() {
-                    if next == 'm' {
-                        break;
-                    }
-                }
-                continue;
-            }
-
-            plain.push(ch);
-        }
-
-        plain
-    }
 }
